@@ -154,6 +154,108 @@ public class Program
         // CORS for Blazor WASM (locked to configured origins in Production, permissive otherwise)
         builder.Services.AddCors();
 
+        // OpenAPI: machine-readable REST contract for AI agents and automation.
+        // The document declares JWT bearer security globally; anonymous endpoints opt out.
+        var endpointSummaries = new Dictionary<string, string>
+        {
+            ["GET /health"] = "Liveness probe (anonymous).",
+            ["GET /health/ready"] = "Readiness probe: storage, disk, memory, TCP listener. 503 when unhealthy.",
+            ["GET /metrics"] = "Prometheus metrics scrape.",
+            ["GET /api/health"] = "Liveness probe used by clients before authentication (anonymous).",
+            ["GET /api/stats"] = "Server statistics: uptime, memory, document/collection/database counts, connection pool.",
+            ["GET /api/databases"] = "List database names.",
+            ["POST /api/databases/{name}"] = "Create a database (admin role).",
+            ["DELETE /api/databases/{name}"] = "Delete a database (admin role).",
+            ["POST /api/databases/{name}/select"] = "Select the active database for this server session.",
+            ["GET /api/collections"] = "List collections in the active database.",
+            ["GET /api/collections/{name}/count"] = "Count documents in a collection.",
+            ["GET /api/collections/{name}/documents"] = "Browse documents ordered by ID with skip/take paging.",
+            ["GET /api/collections/{name}/documents/{id}"] = "Get one document by ID.",
+            ["POST /api/query"] = "Browse documents of a collection (query text is currently ignored; returns the first 100 documents).",
+            ["POST /api/collections/{name}"] = "Create a collection (admin or readwrite role).",
+            ["DELETE /api/collections/{name}"] = "Drop a collection and all its documents (admin role).",
+            ["POST /api/collections/{name}/documents"] = "Insert a document (admin or readwrite role).",
+            ["PUT /api/collections/{name}/documents/{id}"] = "Update a document (admin or readwrite role).",
+            ["DELETE /api/collections/{name}/documents/{id}"] = "Delete a document (admin or readwrite role).",
+            ["POST /api/auth/login"] = "Authenticate and obtain a JWT (anonymous). Send it as 'Authorization: Bearer <token>' on secured endpoints.",
+            ["GET /api/users"] = "List user accounts (admin role).",
+            ["POST /api/users"] = "Create a user account with a role (admin role).",
+            ["PUT /api/users/{username}/role"] = "Change a user's role (admin role).",
+            ["PUT /api/users/{username}/password"] = "Reset a user's password (admin role).",
+            ["DELETE /api/users/{username}"] = "Delete a user account (admin role)."
+        };
+
+        builder.Services.AddOpenApi(options =>
+        {
+            options.AddDocumentTransformer((document, context, ct) =>
+            {
+                document.Info = new Microsoft.OpenApi.Models.OpenApiInfo
+                {
+                    Title = "AdvGenNoSQL Server API",
+                    Version = "v1",
+                    Description = "REST API for AdvGenNoSQL Server, designed for AI agents and automation. " +
+                        "Authenticate with POST /api/auth/login, then send the JWT as 'Authorization: Bearer <token>'. " +
+                        "Roles: admin, readwrite, readonly. The same database is also exposed over the Model Context " +
+                        "Protocol by AdvGenNoSqlServer.Mcp (stdio and streamable HTTP)."
+                };
+                document.Components ??= new Microsoft.OpenApi.Models.OpenApiComponents();
+                document.Components.SecuritySchemes["Bearer"] = new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+                {
+                    Type = Microsoft.OpenApi.Models.SecuritySchemeType.Http,
+                    Scheme = "bearer",
+                    BearerFormat = "JWT",
+                    Description = "JWT obtained from POST /api/auth/login."
+                };
+                document.SecurityRequirements.Add(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
+                {
+                    [new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+                    {
+                        Reference = new Microsoft.OpenApi.Models.OpenApiReference
+                        {
+                            Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,
+                            Id = "Bearer"
+                        }
+                    }] = Array.Empty<string>()
+                });
+                return Task.CompletedTask;
+            });
+
+            options.AddOperationTransformer((operation, context, ct) =>
+            {
+                var description = context.Description;
+                var method = (description.HttpMethod ?? "GET").ToUpperInvariant();
+                var path = "/" + (description.RelativePath ?? "").Trim('/');
+                operation.OperationId = method + "_" + path.Replace("/", "_").Replace("{", "").Replace("}", "").Trim('_');
+                if (endpointSummaries.TryGetValue(method + " " + path, out var summary))
+                    operation.Summary = summary;
+
+                var isAnonymous = description.ActionDescriptor.EndpointMetadata
+                    .OfType<Microsoft.AspNetCore.Authorization.IAllowAnonymous>().Any();
+                if (isAnonymous)
+                {
+                    operation.Security.Clear();
+                }
+                else
+                {
+                    operation.Security = new List<Microsoft.OpenApi.Models.OpenApiSecurityRequirement>
+                    {
+                        new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
+                        {
+                            [new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+                            {
+                                Reference = new Microsoft.OpenApi.Models.OpenApiReference
+                                {
+                                    Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,
+                                    Id = "Bearer"
+                                }
+                            }] = Array.Empty<string>()
+                        }
+                    };
+                }
+                return Task.CompletedTask;
+            });
+        });
+
         // Register ApiDataService (must be before NoSqlServerHost)
         builder.Services.AddSingleton<ApiDataService>();
 
@@ -171,6 +273,21 @@ public class Program
         // Authentication & Authorization middleware
         app.UseAuthentication();
         app.UseAuthorization();
+
+        // OpenAPI document: anonymous in Development for agent discovery; JWT-protected in Production.
+        var openApiEndpoint = app.MapOpenApi();
+        if (configManager.IsProduction) openApiEndpoint.RequireAuthorization();
+        else openApiEndpoint.AllowAnonymous();
+
+        // Interactive Swagger UI is a development convenience only.
+        if (!configManager.IsProduction)
+        {
+            app.UseSwaggerUI(options =>
+            {
+                options.SwaggerEndpoint("/openapi/v1.json", "AdvGenNoSQL Server v1");
+                options.RoutePrefix = "swagger";
+            });
+        }
 
         // --- REST API endpoints ---
 

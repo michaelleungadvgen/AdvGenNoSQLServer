@@ -26,6 +26,9 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="9.0.1" />
     <!-- JWT Authentication -->
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="9.0.0" />
+    <!-- OpenAPI (agent-discoverable REST contract) + dev Swagger UI -->
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.0.23" />
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="9.0.4" />
   </ItemGroup>
 
   <ItemGroup>

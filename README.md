@@ -6,10 +6,11 @@ If you intend to use or adapt this project, review and harden authentication, au
 
 ## Purpose
 
-This repository contains the AdvGen NoSQL Server — a prototype NoSQL-like server and related client, storage, network, and query engine components used for experimenting and building a supermarket price comparison app.
+This repository contains the AdvGen NoSQL Server — a prototype NoSQL-like server and related client, storage, network, and query engine components used for experimenting and building a supermarket price comparison app. It supports AI agents by default: a built-in MCP server and a secured OpenAPI contract let agents discover and operate the database without custom integration code.
 
 ## Features
 
+- **AI-agent support by default**: built-in MCP server (`AdvGenNoSqlServer.Mcp`, 21 tools over stdio/HTTP) and a secured OpenAPI contract (`/openapi/v1.json`) so agents can discover and use the database out of the box
 - **TCP Protocol**: Binary protocol for client-server communication
 - **HTTP API**: REST API for web-based administration
 - **Database Management**: Multiple database support with selectable databases
@@ -34,14 +35,24 @@ var cheap = items.Find(x => x.Price < 3.0m && x.IsActive);
 
 See [AdvGenNoSqlServer.Embedded/README.md](AdvGenNoSqlServer.Embedded/README.md) for the full quick start, query subset, and LiteDB migration guide.
 
-## MCP server (AI agents)
+## AI agent support (built-in)
 
-`AdvGenNoSqlServer.Mcp` exposes the database to MCP-capable AI agents (Qoder, Claude, Cursor,
-custom SDK clients) as 21 tools — collections, documents, users, attachments — over stdio or
-streamable HTTP, using the same authenticated/RBAC-enforced TCP path as the .NET client.
-Setup and agent connection configs: [AdvGenNoSqlServer.Mcp/README.md](AdvGenNoSqlServer.Mcp/README.md)
-and [Documentation/McpServer.md](Documentation/McpServer.md). E2E tests:
-`dotnet test AdvGenNoSqlServer.Mcp.E2ETests -c Release`.
+AdvGenNoSQL Server supports AI agents by default — no extra services to install:
+
+1. **MCP server** — `AdvGenNoSqlServer.Mcp` exposes the database as 21 Model Context Protocol
+   tools (collections, documents, users, attachments) over stdio or streamable HTTP, using the
+   same authenticated/RBAC-enforced TCP path as the .NET client. Setup and agent connection
+   configs (Qoder, Claude, Cursor, Python/C# SDK clients):
+   [AdvGenNoSqlServer.Mcp/README.md](AdvGenNoSqlServer.Mcp/README.md) and
+   [Documentation/McpServer.md](Documentation/McpServer.md). E2E tests:
+   `dotnet test AdvGenNoSqlServer.Mcp.E2ETests -c Release`.
+
+2. **Secured OpenAPI** — the Host serves a machine-readable REST contract at
+   `https://localhost:9192/openapi/v1.json` with a JWT bearer security scheme, per-operation
+   security requirements, operation IDs, and summaries. Anonymous endpoints (health, login)
+   are marked as such. In Development an interactive Swagger UI is available at `/swagger`;
+   in Production the OpenAPI document itself requires a JWT and the Swagger UI is disabled.
+   Agents authenticate with `POST /api/auth/login` and call the API with the returned token.
 
 ## Installation
 
@@ -195,7 +206,7 @@ Blazor WebAssembly runs in the browser and cannot open TCP sockets, so the Admin
 
 ## HTTP API
 
-All endpoints are on `https://localhost:9192`. Every endpoint except `/api/health` and `/api/auth/login` requires a `Bearer` token.
+All endpoints are on `https://localhost:9192`. Every endpoint except `/api/health` and `/api/auth/login` requires a `Bearer` token. The full machine-readable contract (JWT security scheme, operation IDs, summaries) is served at `/openapi/v1.json` — see [AI agent support](#ai-agent-support-built-in).
 
 ### Authentication
 

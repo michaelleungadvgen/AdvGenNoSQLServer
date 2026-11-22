@@ -132,6 +132,15 @@ MCP client; xUnit/test-SDK licenses are listed under Testing Dependencies.
 
 ---
 
+## Host OpenAPI Dependencies (AdvGenNoSqlServer.Host)
+
+| Package | Version | License | License URL | Compatibility | Purpose |
+|---------|---------|---------|-------------|---------------|---------|
+| Microsoft.AspNetCore.OpenApi | 9.0.23 | MIT | https://licenses.nuget.org/MIT | ✓ Compatible | OpenAPI document generation for the REST API (agent discovery) |
+| Swashbuckle.AspNetCore.SwaggerUI | 9.0.4 | MIT | https://licenses.nuget.org/MIT | ✓ Compatible | Interactive Swagger UI (Development only) |
+
+---
+
 ## License Compatibility Matrix
 
 | License | Type | MIT Compatible | Notes |

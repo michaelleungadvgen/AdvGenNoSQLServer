@@ -96,6 +96,7 @@ stopping the running server.
 | `GET /health/ready` | anonymous* | Readiness — storage, disk, memory, TCP listener; 503 when unhealthy |
 | `GET /metrics` | JWT* | Prometheus text format |
 | `GET /api/stats` | JWT | Uptime, memory, document/connection counts, pool stats |
+| `GET /openapi/v1.json` | JWT (Production) | OpenAPI contract for agents/automation; anonymous in Development, where `/swagger` also serves an interactive UI (disabled in Production) |
 
 \* `AllowAnonymousReadiness` / `AllowAnonymousMetrics` in config control these.
 

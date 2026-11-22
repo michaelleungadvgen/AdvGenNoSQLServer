@@ -117,7 +117,9 @@ upload/download. See [API.md](API.md) and the client README.
 
 ## 4. Use the REST API (HTTPS)
 
-Every endpoint except `/health` and `/api/auth/login` requires a JWT Bearer token.
+Every endpoint except `/health` and `/api/auth/login` requires a JWT Bearer token. The full
+contract is served as OpenAPI at `https://localhost:9192/openapi/v1.json` (JWT-protected in
+Production; anonymous in Development, with a Swagger UI at `/swagger`).
 
 ```powershell
 # Login — returns a JWT token
