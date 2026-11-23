@@ -1,16 +1,44 @@
-# AdvGen NoSQL Server
+# AdvGen NoSQL Server — Agent-Native NoSQL Database for .NET
 
-WARNING: This project contains "app created vibe" prototype code. It was built as part of a supermarket price-comparing app and is intended for development, experimentation, and demonstration only. Security was NOT a focus for this codebase — do NOT store any sensitive information (passwords, API keys, personal data, payment details, etc.) anywhere in this repository or in runtime configuration.
+[![.NET CI](https://github.com/michaelleungadvgen/AdvGenNoSQLServer/actions/workflows/dotnet.yml/badge.svg)](https://github.com/michaelleungadvgen/AdvGenNoSQLServer/actions/workflows/dotnet.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE.md)
+[![.NET 9](https://img.shields.io/badge/.NET-9.0-512BD4.svg)](https://dotnet.microsoft.com/download/dotnet/9.0)
 
-If you intend to use or adapt this project, review and harden authentication, authorization, input validation, storage encryption, and secrets handling before any production use.
+**AdvGen NoSQL Server is an agent-native, MIT-licensed NoSQL document database for .NET 9.**
+AI agents connect out of the box through a built-in **MCP (Model Context Protocol) server** and a
+**secured OpenAPI REST contract** — no custom integration code. .NET applications use the TCP
+client library, a REST API, or a single-file embedded engine (LiteDB-style, no server needed).
 
-## Purpose
+> **Prototype security warning:** this project contains "app created vibe" prototype code. It was built as part of a supermarket price-comparing app and is intended for development, experimentation, and demonstration only. Security was NOT a focus for this codebase — do NOT store any sensitive information (passwords, API keys, personal data, payment details, etc.) anywhere in this repository or in runtime configuration.
+>
+> If you intend to use or adapt this project, review and harden authentication, authorization, input validation, storage encryption, and secrets handling before any production use. See [ProductionReadiness.md](Documentation/ProductionReadiness.md) for the hardening record.
 
-This repository contains the AdvGen NoSQL Server — a prototype NoSQL-like server and related client, storage, network, and query engine components used for experimenting and building a supermarket price comparison app. It supports AI agents by default: a built-in MCP server and a secured OpenAPI contract let agents discover and operate the database without custom integration code.
+## What is AdvGen NoSQL Server?
+
+AdvGen NoSQL Server is a prototype NoSQL document database written in C# / .NET 9, with server,
+client, storage, network, and query-engine components. It was built for experimenting and building
+a supermarket price comparison app. It is **agent-native**: a built-in MCP server and a secured
+OpenAPI contract let AI agents discover and operate the database by default, while JWT
+authentication, role-based access control (RBAC), and audit logging apply to every agent call.
+
+## Why agent-native?
+
+Most databases need glue code before an AI agent can use them. AdvGen NoSQL Server ships the
+agent interfaces in the box:
+
+- **Built-in MCP server** — 21 Model Context Protocol tools (collections, documents, users,
+  attachments) over stdio or streamable HTTP. Works with Qoder, Claude Desktop, Cursor, and any
+  MCP SDK client (Python, C#, TypeScript).
+- **Secured OpenAPI contract** — machine-readable REST API description at `/openapi/v1.json`
+  with JWT bearer security, operation IDs, and summaries, so agents can discover endpoints safely.
+- **Same security path for agents and apps** — every MCP tool call goes through the authenticated,
+  RBAC-enforced TCP protocol (`admin` / `readwrite` / `readonly`), with audit logging and metrics.
+- **Runnable examples and E2E tests** — agent-facing surfaces are covered by self-hosting
+  end-to-end suites, not just unit tests.
 
 ## Features
 
-- **AI-agent support by default**: built-in MCP server (`AdvGenNoSqlServer.Mcp`, 21 tools over stdio/HTTP) and a secured OpenAPI contract (`/openapi/v1.json`) so agents can discover and use the database out of the box
+- **Agent-native by default**: built-in MCP server (`AdvGenNoSqlServer.Mcp`, 21 tools over stdio/HTTP) and a secured OpenAPI contract (`/openapi/v1.json`) so agents can discover and use the database out of the box
 - **TCP Protocol**: Binary protocol for client-server communication
 - **HTTP API**: REST API for web-based administration
 - **Database Management**: Multiple database support with selectable databases
@@ -309,6 +337,40 @@ dotnet test AdvGenNoSqlServer.Host.E2ETests -c Release --filter "FullyQualifiedN
 ## Development notes & coding standards
 
 This project uses .NET 9, xUnit for tests, and follows the repo's internal coding standards (async method names ending with `Async`, PascalCase for types, underscore-prefixed private fields, etc.). See AGENTS.md for more details on build/test conventions, protocol spec, and testing guidelines.
+
+## FAQ
+
+### What does "agent-native database" mean?
+
+An agent-native database ships the interfaces AI agents need as built-in features rather than
+add-ons. In AdvGen NoSQL Server that means a built-in MCP server, a secured OpenAPI contract,
+and per-call RBAC + audit logging for agent traffic — an agent can discover, authenticate, and
+operate the database without custom integration code.
+
+### How do AI agents connect to AdvGen NoSQL Server?
+
+Two ways: (1) run `AdvGenNoSqlServer.Mcp` and add it to the agent host's MCP config (Qoder,
+Claude Desktop, Cursor, or any MCP SDK client) — see
+[Documentation/McpServer.md](Documentation/McpServer.md); (2) call the REST API directly using
+the OpenAPI contract at `/openapi/v1.json`, authenticating via `POST /api/auth/login` for a JWT.
+
+### Can I use it without a server?
+
+Yes. `AdvGenNoSqlServer.Embedded` is an in-process, single-file document database (`.agdb`,
+WAL durability, secondary indexes, LINQ-style typed API) — a LiteDB-style option for desktop
+and local apps.
+
+### Is AdvGen NoSQL Server production-ready?
+
+It is prototype code. A substantial hardening pass is recorded in
+[Documentation/ProductionReadiness.md](Documentation/ProductionReadiness.md) (authentication,
+RBAC, TLS, durability, health/metrics, Docker), but it is not security-audited. Do not store
+sensitive data; run single-node (clustering is not production-validated).
+
+### What license is it under?
+
+MIT — see [LICENSE.md](LICENSE.md). Dependencies are MIT/Apache-2.0/BSD only
+([DEPENDENCIES.md](DEPENDENCIES.md)).
 
 ## License
 
